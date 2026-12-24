@@ -112,7 +112,38 @@ function answer(text){
 }
 
 function add(text,who){const el=document.createElement('div');el.className='msg '+who;if(who==='bot'){const label=document.createElement('div');label.className='botlabel';label.textContent='VERITY';el.appendChild(label)}const body=document.createElement('div');body.textContent=text;el.appendChild(body);messages.appendChild(el);window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
-function send(text){text=text.trim();if(!text)return;welcome.style.display='none';add(text,'user');input.value='';setTimeout(()=>add(answer(text),'bot'),350)}
+
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+
+  welcome.style.display = 'none';
+  add(text, 'user');
+  input.value = '';
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ message: text })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Erro na conexão');
+    }
+
+    setFace('normal');
+    add(data.reply, 'bot');
+
+  } catch (error) {
+    add('Não consegui me conectar agora. Tente novamente!', 'bot');
+  }
+}
+
 document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();send(input.value)});
 document.querySelectorAll('.suggestion').forEach(b=>b.addEventListener('click',()=>send(b.textContent)));
 document.getElementById('newChat').addEventListener('click',()=>{messages.innerHTML='';welcome.style.display='block';setFace('normal');input.focus()});
